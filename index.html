@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>ZonaSegura | Mapa de riesgo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--line:#26364e;--text:#edf4ff;--muted:#9aacc5;--cyan:#43d9e6;--green:#31c48d;--yellow:#f5bd4f;--orange:#fb923c;--red:#f05b68}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#0d1728}
+.brand{display:flex;gap:12px;align-items:center;font-size:19px;font-weight:800;letter-spacing:.2px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#38d8df,#3984ff);display:grid;place-items:center;color:#07111f;font-size:20px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:1.5px}
+.status{color:#b7c8dd;font-size:12px}.status i{display:inline-block;width:8px;height:8px;background:var(--green);border-radius:50%;margin-right:7px}
+main{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px;height:calc(100vh - 70px);min-height:620px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:auto;padding:18px}
+h1{font-size:21px;margin:0 0 4px} .sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+.search{display:flex;gap:8px;margin:14px 0}.search input,.field input,.field select,.field textarea{width:100%;background:#0b1525;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);outline:none}.search input:focus,.field input:focus,.field select:focus{border-color:var(--cyan)}
+button{border:0;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer;background:var(--cyan);color:#07121f}button.secondary{background:#23344d;color:var(--text)}button.danger{background:#512532;color:#ffdce0}button:hover{filter:brightness(1.1)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.stat{background:var(--panel2);border:1px solid var(--line);padding:11px;border-radius:12px}.stat b{font-size:20px;display:block}.stat span{font-size:10px;color:var(--muted)}
+.section{border-top:1px solid var(--line);padding-top:15px;margin-top:16px}.section h2{font-size:13px;margin:0 0 10px;letter-spacing:.5px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}.chip{background:#1b2a40;border:1px solid var(--line);color:#c9d7e9;border-radius:30px;padding:7px 10px;font-size:11px}.chip.active{border-color:var(--cyan);color:var(--cyan)}
+.zone-list{display:grid;gap:8px}.zone{background:var(--panel2);border:1px solid var(--line);padding:11px;border-radius:12px;cursor:pointer}.zone:hover{border-color:#6684a8}.zone-top{display:flex;justify-content:space-between;gap:8px;font-weight:700}.zone p{color:var(--muted);font-size:11px;margin:5px 0 0}.pill{font-size:10px;padding:3px 7px;border-radius:20px;white-space:nowrap}.low{background:#123b35;color:#6be0b2}.medium{background:#4b3b1b;color:#ffd47b}.high{background:#50301c;color:#ffb17b}.critical{background:#4c202b;color:#ff9eaa}
+.field{margin:9px 0}.field label{display:block;color:#aebed2;font-size:11px;margin-bottom:5px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map-wrap{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0;background:#101c2c}#map{height:100%;min-height:580px;width:100%}
+.map-tools{position:absolute;z-index:500;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap}.map-tools button{box-shadow:0 4px 18px #0005}.map-note{position:absolute;z-index:500;bottom:14px;left:14px;max-width:330px;background:#0b1525eF;border:1px solid #354861;border-radius:12px;padding:10px 12px;font-size:10px;color:#c5d4e7}
+.legend{position:absolute;z-index:500;right:14px;bottom:14px;background:#0b1525ed;border:1px solid #354861;border-radius:12px;padding:12px;min-width:150px}.legend b{font-size:11px;display:block;margin-bottom:7px}.legend div{font-size:10px;color:#c5d4e7;margin:5px 0}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#122039;color:#edf4ff}.leaflet-popup-content{font-size:12px}.leaflet-container a{color:#57dce5}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:2000;align-items:center;justify-content:center;padding:15px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 5px;font-size:18px}.dialog .sub{margin-bottom:12px}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+footer{font-size:10px;color:#8295ae;margin-top:14px;line-height:1.5}
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto;min-height:0;padding:10px}aside{order:2} .map-wrap{height:62vh;min-height:450px;order:1}#map{min-height:450px}header{padding:0 14px}.status{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">⌖</div><div>ZonaSegura<small>INTELLIGENCE MAP</small></div></div><div class="status"><i></i>Mapa interactivo · Datos editables</div></header>
+<main>
+<aside>
+<h1>Panel de seguridad</h1><div class="sub">Consulta y registra zonas de riesgo en el mapa.</div>
+<div class="search"><input id="search" placeholder="Buscar lugar o dirección…"><button id="searchBtn">Buscar</button></div>
+<div class="stats"><div class="stat"><b id="countAll">0</b><span>ZONAS</span></div><div class="stat"><b id="countHigh">0</b><span>RIESGO ALTO</span></div><div class="stat"><b id="countCritical">0</b><span>CRÍTICO</span></div></div>
+<div class="section"><h2>FILTRAR POR NIVEL</h2><div class="filters">
+<button class="chip active" data-filter="all">Todas</button><button class="chip" data-filter="low">Bajo</button><button class="chip" data-filter="medium">Moderado</button><button class="chip" data-filter="high">Alto</button><button class="chip" data-filter="critical">Crítico</button></div></div>
+<div class="section"><h2>ZONAS REGISTRADAS</h2><div class="zone-list" id="zoneList"></div></div>
+<div class="section"><h2>AGREGAR UNA ZONA</h2>
+<div class="field"><label>Nombre o referencia</label><input id="zoneName" placeholder="Ej. Sector / intersección"></div>
+<div class="field-grid"><div class="field"><label>Nivel de riesgo</label><select id="zoneLevel"><option value="low">Bajo</option><option value="medium">Moderado</option><option value="high">Alto</option><option value="critical">Crítico</option></select></div><div class="field"><label>Radio de cobertura (m)</label><input id="zoneRadius" type="number" min="50" max="5000" value="300"></div></div>
+<div class="field"><label>Descripción / motivo</label><input id="zoneDesc" placeholder="Ej. Reportes recientes, iluminación…"></div>
+<div class="field"><label>Coordenadas (se rellenan al pulsar el mapa)</label><div class="field-grid"><input id="zoneLat" placeholder="Latitud"><input id="zoneLng" placeholder="Longitud"></div></div>
+<button id="addZone" style="width:100%">＋ Registrar zona</button>
+<div class="field-grid"><button class="secondary" id="exportBtn">Exportar datos</button><button class="secondary" id="importBtn">Importar JSON</button></div><input type="file" id="fileInput" accept=".json,application/json" hidden>
+</div>
+<footer>Los niveles son orientativos. No representan estadísticas oficiales ni garantizan que un lugar sea seguro o peligroso. Verifica información con fuentes locales y autoridades. En una emergencia, contacta los servicios oficiales.</footer>
+</aside>
+<section class="map-wrap"><div id="map"></div>
+<div class="map-tools"><button id="locateBtn">◎ Mi ubicación</button><button class="secondary" id="resetBtn">Vista inicial</button></div>
+<div class="map-note">Selecciona el mapa para colocar las coordenadas de una nueva zona. Los círculos representan el radio de referencia configurado.</div>
+<div class="legend"><b>RANGO DE PELIGRO</b><div><i class="dot" style="background:#31c48d"></i>Bajo · precaución normal</div><div><i class="dot" style="background:#f5bd4f"></i>Moderado · atención</div><div><i class="dot" style="background:#fb923c"></i>Alto · evita si es posible</div><div><i class="dot" style="background:#f05b68"></i>Crítico · evita el área</div></div>
+</section>
+</main>
+<div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">Detalles</h2><div class="sub" id="modalSub"></div><p id="modalBody"></p><div class="actions"><button class="secondary" id="closeModal">Cerrar</button></div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const colors={low:'#31c48d',medium:'#f5bd4f',high:'#fb923c',critical:'#f05b68'};
+const labels={low:'Bajo',medium:'Moderado',high:'Alto',critical:'Crítico'};
+const map=L.map('map').setView([-2.170, -79.922],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+let zones=JSON.parse(localStorage.getItem('zonasegura_zones')||'[]'), activeFilter='all', layers=[];
+function persist(){localStorage.setItem('zonasegura_zones',JSON.stringify(zones));render()}
+function clearLayers(){layers.forEach(l=>map.removeLayer(l));layers=[]}
+function showDetails(z){document.getElementById('modalTitle').textContent=z.name;document.getElementById('modalSub').textContent=labels[z.level]+' · Radio '+z.radius+' m';document.getElementById('modalBody').textContent=z.desc||'Sin descripción adicional.';document.getElementById('modal').classList.add('open')}
+function render(){clearLayers();const visible=zones.filter(z=>activeFilter==='all'||z.level===activeFilter);
+visible.forEach(z=>{const c=colors[z.level];const circle=L.circle([z.lat,z.lng],{radius:z.radius,color:c,fillColor:c,fillOpacity:.18,weight:2}).addTo(map);const marker=L.circleMarker([z.lat,z.lng],{radius:7,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(map);const html=`<b>${esc(z.name)}</b><br><span style="color:${c}">${labels[z.level]}</span><br>${esc(z.desc||'Sin descripción')}<br>Radio: ${z.radius} m`;circle.bindPopup(html);marker.bindPopup(html);marker.on('click',()=>showDetails(z));layers.push(circle,marker)});
+document.getElementById('zoneList').innerHTML=visible.length?visible.map(z=>`<div class="zone" data-id="${z.id}"><div class="zone-top"><span>${esc(z.name)}</span><span class="pill ${z.level}">${labels[z.level]}</span></div><p>${esc(z.desc||'Sin descripción')} · ${z.radius} m</p></div>`).join(''):'<div class="sub">No hay zonas en este filtro. Agrega una seleccionando un punto del mapa.</div>';
+document.querySelectorAll('.zone').forEach(el=>el.onclick=()=>{const z=zones.find(a=>a.id===el.dataset.id);if(z){map.setView([z.lat,z.lng],15);showDetails(z)}});
+document.getElementById('countAll').textContent=zones.length;document.getElementById('countHigh').textContent=zones.filter(z=>z.level==='high').length;document.getElementById('countCritical').textContent=zones.filter(z=>z.level==='critical').length;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+map.on('click',e=>{document.getElementById('zoneLat').value=e.latlng.lat.toFixed(6);document.getElementById('zoneLng').value=e.latlng.lng.toFixed(6)});
+document.getElementById('addZone').onclick=()=>{const name=document.getElementById('zoneName').value.trim(),lat=Number(document.getElementById('zoneLat').value),lng=Number(document.getElementById('zoneLng').value),radius=Number(document.getElementById('zoneRadius').value);if(!name||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||radius<50||radius>5000){alert('Completa un nombre, selecciona un punto válido en el mapa y usa un radio entre 50 y 5000 m.');return}zones.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,lat,lng,radius,level:document.getElementById('zoneLevel').value,desc:document.getElementById('zoneDesc').value.trim()});persist();document.getElementById('zoneName').value='';document.getElementById('zoneDesc').value='';map.setView([lat,lng],15)};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()});
+document.getElementById('locateBtn').onclick=()=>{if(!navigator.geolocation){alert('Tu navegador no permite geolocalización.');return}navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],15),()=>alert('No se pudo obtener la ubicación. Revisa los permisos del navegador.'))};
+document.getElementById('resetBtn').onclick=()=>map.setView([-2.170,-79.922],12);
+document.getElementById('searchBtn').onclick=()=>{const q=document.getElementById('search').value.trim();if(q)window.open('https://www.openstreetmap.org/search?query='+encodeURIComponent(q),'_blank','noopener')};
+document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(zones,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zonas-seguras-datos.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importBtn').onclick=()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||data.some(z=>!z.name||!colors[z.level]||!Number.isFinite(+z.lat)||!Number.isFinite(+z.lng)))throw Error();zones=data.map(z=>({...z,id:z.id||String(Date.now()+Math.random()),lat:+z.lat,lng:+z.lng,radius:Math.max(50,Math.min(5000,+z.radius||300))}));persist()}catch{alert('Archivo JSON no válido.')}e.target.value=''};
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.remove('open');document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('open')};
+render();
+</script>
+</body></html>
